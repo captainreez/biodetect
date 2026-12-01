@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIODETECT — Dashboard</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>🌶️ BIODETECT — Dashboard</h1>
+  <span id="l-robot" class="lampu mati">Robot</span>
+  <span id="l-net" class="lampu">Internet</span>
+</header>
+<nav class="tab">
+  <button data-tab="langsung" class="aktif">Langsung</button>
+  <button data-tab="hasil">Hasil</button>
+  <button data-tab="dataset">Dataset</button>
+  <button data-tab="evaluasi">Evaluasi</button>
+  <button data-tab="demo">Demo</button>
+</nav>
+<main>
+  <div id="peringatan-config" class="peringatan sembunyi" style="margin-bottom:12px">
+    Firebase belum diatur. Isi <b>config.js</b> (lihat PANDUAN-SETUP.md). Halaman Demo tetap bisa dipakai.
+  </div>
+
+  <!-- ===================== LANGSUNG ===================== -->
+  <section class="hal aktif" id="tab-langsung">
+    <div class="kartu">
+      <h2>Kondisi robot</h2>
+      <div class="ubin">
+        <div id="u-online">HP robot<b>–</b></div>
+        <div id="u-bt">Bluetooth<b>–</b></div>
+        <div id="u-baterai">Baterai<b>–</b></div>
+        <div id="u-tangki">Tangki<b>–</b></div>
+        <div id="u-darurat">Darurat<b>–</b></div>
+        <div id="u-fase">Kegiatan<b>–</b></div>
+      </div>
+      <p class="tebal" id="pesan-robot" style="margin:10px 0 0"></p>
+    </div>
+    <div class="kartu">
+      <h2>Kendali jarak jauh</h2>
+      <div class="baris">
+        <div><label for="d-jumlah">Jumlah tanaman</label><input id="d-jumlah" type="number" min="1" max="30" value="10"></div>
+        <div><label for="d-mode">Mode</label><select id="d-mode"><option value="adaptif">Adaptif (pakai model)</option><option value="merata">Semprot merata (pembanding)</option></select></div>
+        <div><label for="d-terserang">Tanaman sebenarnya terserang</label><input id="d-terserang" placeholder="mis. 2,5,7 · 0 = semua sehat"></div>
+      </div>
+      <div class="baris" style="margin-top:12px">
+        <button class="btn besar hijau" id="btn-mulai">▶ Mulai</button>
+        <button class="btn besar merah" id="btn-stop">⛔ Stop</button>
+      </div>
+      <p class="kecil">Perintah dijalankan oleh HP di robot bila HP online dan "Izinkan Mulai/Stop dari dashboard" aktif. Tombol darurat fisik di robot tetap berfungsi.</p>
+    </div>
+    <div class="kartu">
+      <h2 id="judul-misi">Misi terbaru</h2>
+      <div class="ubin" id="ringkas-langsung"></div>
+      <div class="daftar-kartu" id="kartu-langsung" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ===================== HASIL ===================== -->
+  <section class="hal" id="tab-hasil">
+    <div class="kartu">
+      <h2>Pilih misi</h2>
+      <div class="baris">
+        <select id="pilih-misi"></select>
+        <button class="btn abu" id="btn-muat-misi" style="flex:0 0 auto">Muat ulang daftar</button>
+      </div>
+    </div>
+    <div class="kartu">
+      <h2>Ringkasan</h2>
+      <div class="ubin" id="ringkas-hasil"></div>
+      <p class="kecil" id="ket-hasil"></p>
+      <button class="btn abu" id="btn-csv">⬇ Unduh tabel (Excel/CSV)</button>
+    </div>
+    <div class="kartu" style="overflow-x:auto">
+      <table id="tabel-hasil"></table>
+    </div>
+  </section>
+
+  <!-- ===================== DATASET ===================== -->
+  <section class="hal" id="tab-dataset">
+    <div class="kartu">
+      <h2>Jumlah foto per kelas</h2>
+      <div class="ubin" id="dataset-kelas"></div>
+    </div>
+    <div class="kartu" style="overflow-x:auto">
+      <h2>Jumlah foto per tanaman</h2>
+      <table id="dataset-kode"></table>
+    </div>
+    <div class="kartu">
+      <h2>Unduh foto</h2>
+      <p class="petunjuk">File <b>latihan</b> berisi folder per kelas, tanpa tanaman uji. Unggah tiap folder ke kelas yang sama di Teachable Machine.</p>
+      <div class="baris">
+        <button class="btn hijau" id="btn-unduh-latih">⬇ Unduh untuk latihan (ZIP)</button>
+        <button class="btn abu" id="btn-unduh-uji">⬇ Unduh foto uji (ZIP)</button>
+      </div>
+      <p class="kecil" id="info-unduh"></p>
+    </div>
+  </section>
+
+  <!-- ===================== EVALUASI ===================== -->
+  <section class="hal" id="tab-evaluasi">
+    <div class="kartu">
+      <h2>Uji model pada tanaman uji</h2>
+      <p class="petunjuk" id="info-tanaman-uji"></p>
+      <label for="e-url">Tautan model Teachable Machine</label>
+      <input id="e-url" placeholder="https://teachablemachine.withgoogle.com/models/xxxx/">
+      <button class="btn hijau" id="btn-uji" style="margin-top:10px;width:100%">▶ Uji Model</button>
+      <p class="kecil" id="info-uji"></p>
+    </div>
+    <div class="kartu sembunyi" id="hasil-uji">
+      <h2>Hasil</h2>
+      <div class="ubin" id="metrik-utama"></div>
+      <h2 style="margin-top:14px">Confusion matrix (baris = jawaban asli, kolom = tebakan model)</h2>
+      <div style="overflow-x:auto"><table class="cm" id="tabel-cm"></table></div>
+      <h2 style="margin-top:14px">Per kelas</h2>
+      <div style="overflow-x:auto"><table id="tabel-kelas"></table></div>
+    </div>
+  </section>
+
+  <!-- ===================== DEMO ===================== -->
+  <section class="hal" id="tab-demo">
+    <div class="kartu">
+      <h2>Mode Demo (cadangan saat pitching)</h2>
+      <p class="petunjuk">Bila robot bermasalah, unggah foto tanaman. Model menebak dan menunjukkan keputusan yang akan diambil robot. Memakai tautan model di halaman Evaluasi.</p>
+      <input type="file" id="demo-file" accept="image/*" multiple>
+    </div>
+    <div class="daftar-kartu" id="demo-hasil"></div>
+  </section>
+</main>
+<div id="pesan"></div>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>
