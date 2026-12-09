@@ -1,5 +1,5 @@
 // Service worker: menyimpan aplikasi dan model di HP agar tetap jalan saat offline.
-const VERSI = "biodetect-v3";
+const VERSI = "biodetect-v4";
 const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "guide.js", "fb.js", "config.js",
   "tokens.css", "komponen.css", "ikon.svg", "manifest.json", "icon.svg",
   "fonts/montserrat-latin.woff2", "fonts/opensans-latin.woff2",
@@ -8,7 +8,7 @@ const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "g
 const LUAR_CACHE = ["cdn.jsdelivr.net", "www.gstatic.com", "teachablemachine.withgoogle.com", "storage.googleapis.com"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSI).then((c) => c.addAll(INTI)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSI).then((c) => Promise.all(INTI.map((u) => c.add(new Request(u, { cache: "reload" }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
@@ -20,7 +20,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin === location.origin) {
     // File aplikasi: ambil versi terbaru dari internet, bila offline pakai simpanan
-    e.respondWith(fetch(e.request)
+    e.respondWith(fetch(e.request, { cache: "no-cache" })
       .then((r) => { const salin = r.clone(); caches.open(VERSI).then((c) => c.put(e.request, salin)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true })));
   } else if (LUAR_CACHE.some((h) => url.hostname === h)) {
