@@ -1,0 +1,101 @@
+/* =====================================================================
+   BIODETECT Agrobot — TOKEN DESAIN (Tahap 3, 9 Des 2026)
+   Satu sumber untuk warna, huruf, jarak, sudut, bayangan, gerak.
+   Dipakai bersama oleh aplikasi HP dan dashboard.
+   Palet dasar = palet resmi YPSA (ypsa.id). Warna dasar TIDAK diubah;
+   turunan terang/gelap dihitung dari warna dasar.
+   ===================================================================== */
+
+/* Font lokal (lisensi SIL OFL). Tidak memuat dari Google Fonts, jadi tetap tampil saat offline. */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal; font-weight: 500 800; font-display: swap;
+  src: url("fonts/montserrat-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("fonts/opensans-latin.woff2") format("woff2");
+}
+
+:root {
+  /* ---- Warna dasar YPSA ---- */
+  --ypsa-tosca: #1896AC;
+  --ypsa-oranye: #FF8811;
+  --ypsa-merah: #CC2936;
+  --ypsa-navy: #1E293B;
+  --ypsa-slate: #334155;
+  --ypsa-tinta: #040F16;
+  --ypsa-langit: #F0F5FA;
+  --ypsa-garis: #D1D5DB;
+  --ypsa-putih: #FFFFFF;
+  /* Pendukung (disetujui mentor 9 Des 2026) */
+  --hijau-daun: #2E9E5B;
+
+  /* ---- Turunan (500 = warna dasar) ---- */
+  --tosca-50:#EDF7F8;  --tosca-100:#D5ECF0; --tosca-200:#ACD9E1; --tosca-300:#7EC4D1; --tosca-400:#4BADBE;
+  --tosca-500:#1896AC; --tosca-600:#158498; --tosca-700:#126E80; --tosca-800:#0F5969; --tosca-900:#0C4451;
+  --hijau-50:#EEF7F2;  --hijau-100:#D9EEE1; --hijau-200:#B4DCC4; --hijau-300:#8AC9A3; --hijau-400:#5CB37F;
+  --hijau-500:#2E9E5B; --hijau-600:#288A52; --hijau-700:#217448; --hijau-800:#1B5E3D; --hijau-900:#144733;
+  --oranye-50:#FFF5EC; --oranye-100:#FFEAD4; --oranye-200:#FFD4A9; --oranye-300:#FFBC7A; --oranye-400:#FFA245;
+  --oranye-500:#FF8811; --oranye-600:#DC7712; --oranye-700:#B46514; --oranye-800:#8C5215; --oranye-900:#633F17;
+  --merah-50:#FBEEEF;  --merah-100:#F6D8DB; --merah-200:#EDB2B7; --merah-300:#E2878E; --merah-400:#D75862;
+  --merah-500:#CC2936; --merah-600:#B02632; --merah-700:#90222E; --merah-800:#701E29; --merah-900:#501B25;
+  --slate-50:#F8FAFC; --slate-100:#F1F5F9; --slate-200:#E2E8F0; --slate-300:#CBD5E1; --slate-400:#94A3B8;
+  --slate-500:#64748B; --slate-600:#475569; --slate-700:#334155; --slate-800:#1E293B; --slate-900:#0F172A;
+  --tosca-terang-gelap:#2FB5CC; /* tosca di latar navy (kontras 6,0:1) */
+
+  /* ---- Peran warna (pakai ini di komponen, bukan warna mentah) ---- */
+  --latar: var(--ypsa-langit);
+  --kartu: #FFFFFF;
+  --teks: var(--ypsa-slate);          /* teks isi: 9,0:1 di putih */
+  --teks-judul: var(--ypsa-navy);
+  --teks-redup: var(--slate-600);     /* keterangan: 7,6:1 di putih */
+  --garis: var(--ypsa-garis);         /* garis hias kartu */
+  --garis-kontrol: #7A8A9E;           /* batas input/tombol: ≥ 3:1 di putih (syarat WCAG komponen) */
+  --aksi: var(--tosca-700);           /* tombol utama, tautan: teks putih 5,9:1 */
+  --aksi-hover: var(--tosca-800);
+  --fokus: var(--tosca-700);          /* di latar terang; di latar navy dipakai --fokus-gelap */
+  --fokus-gelap: var(--tosca-300);
+  --bahaya: var(--merah-500);         /* STOP, darurat, error: teks putih 5,3:1 */
+
+  /* Arti warna status (sama di HP dan dashboard) */
+  --s-aktif-bg: var(--tosca-50);  --s-aktif-garis: var(--tosca-300);  --s-aktif-teks: var(--tosca-800);
+  --s-sehat-bg: var(--hijau-100); --s-sehat-garis: var(--hijau-300);  --s-sehat-teks: var(--hijau-800);
+  --s-waspada-bg: var(--oranye-100); --s-waspada-garis: var(--oranye-300); --s-waspada-teks: var(--oranye-900);
+  --s-bahaya-bg: var(--merah-50); --s-bahaya-garis: var(--merah-300); --s-bahaya-teks: var(--merah-800);
+  --s-mati-bg: var(--slate-100);  --s-mati-garis: var(--slate-300);   --s-mati-teks: var(--slate-700);
+
+  /* ---- Huruf ---- */
+  --font-judul: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-isi: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --t-label: 13px;      /* label, keterangan (minimum di HP) */
+  --t-isi: 15px;        /* teks isi, input (≥ 15 px; HP dan layar sekarang beresolusi tinggi, jadi tidak perlu besar) */
+  --t-kartu: 16px;      /* judul kartu */
+  --t-tombol: 16px;     /* tombol besar 18–20 */
+  --t-angka: 22px;      /* angka status 24–32 */
+  --t-fase: 20px;       /* status misi, terbaca dari ±1 m (≥ 24) */
+  --t-hal: 20px;        /* judul halaman */
+
+  /* ---- Jarak (kelipatan 4 px) ---- */
+  --j1:4px; --j2:8px; --j3:12px; --j4:16px; --j5:20px; --j6:24px; --j8:32px; --j10:40px; --j12:48px;
+
+  /* ---- Sudut ---- */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pil: 999px;
+
+  /* ---- Bayangan (hanya 2 tingkat, ringan; tanpa blur besar) ---- */
+  --b1: 0 1px 2px rgba(15, 23, 42, .08);
+  --b2: 0 4px 12px rgba(15, 23, 42, .12);
+
+  /* ---- Gerak ---- */
+  --d-cepat: 150ms; --d-normal: 250ms; --ease: cubic-bezier(.2, .7, .3, 1);
+
+  /* ---- Ukuran tata letak ---- */
+  --tinggi-nav: 56px;
+  --tinggi-stop: 48px;
+  --target-sentuh: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

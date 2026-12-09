@@ -10,7 +10,9 @@ Panduan ini dikerjakan **sekali saja** oleh mentor, ±60–90 menit. Setelah sel
 | `index.html`, `app.js` | Aplikasi HP: sambung robot, kumpul foto, model, kalibrasi, misi |
 | `dashboard.html`, `dashboard.js` | Dashboard web: pantau langsung, hasil, dataset, evaluasi, demo |
 | `config.js` | **Satu-satunya file yang diisi mentor** (kode Firebase) |
-| `fb.js`, `style.css`, `sw.js`, `manifest.json`, `icon.svg` | Pendukung, tidak perlu diubah |
+| `guide.js` | Tab **Guide** (panduan interaktif + Mission runbook) di HP dan dashboard |
+| `tokens.css`, `komponen.css`, `ikon.svg`, folder `fonts\`, folder `aset\` | Tampilan v2: warna, komponen, ikon, font, logo BIODETECT x YPSA (jangan dipisah dari folder) |
+| `fb.js`, `sw.js`, `manifest.json`, `icon.svg` | Pendukung, tidak perlu diubah (`style.css` lama sudah tidak dipakai) |
 | `firestore.rules` | Aturan keamanan database (ditempel di Firebase) |
 | `firmware/biodetect_robot/biodetect_robot.ino` | Program ESP32 robot |
 
@@ -87,3 +89,12 @@ Database dilindungi oleh aturan `firestore.rules`. Untuk proyek sekolah ini suda
 | Model gagal dimuat | Tautan salah atau belum pernah dimuat saat online | Tempel ulang tautan dari Teachable Machine saat ada internet |
 | Robot berhenti dengan pesan "tidak menemukan penanda" | Garis putus, lantai mengilap, atau sensor terlalu tinggi | Perbaiki isolasi; jarak sensor ke lantai ±5–10 mm |
 | Aplikasi tidak berubah setelah file di GitHub diperbarui | Masih memakai simpanan lama | Tutup aplikasi, buka lagi saat online (bisa perlu 2×) |
+
+
+## G. Memperbarui ke tampilan v2 (Desember 2026)
+
+1. Unggah **semua berkas dan folder** (termasuk `fonts/`, `aset/`, `guide.js`, `tokens.css`, `komponen.css`, `ikon.svg`) ke repository GitHub. Folder `fonts/` dan `aset/` wajib ikut, kalau tidak huruf dan logo tidak tampil.
+2. Hapus `style.css` lama dari repository (sudah tidak dipakai).
+3. Tunggu 1-2 menit, lalu buka alamat aplikasi di Chrome HP. Cache aplikasi sudah dinaikkan ke `biodetect-v3`; bila tampilan masih lama, tutup Chrome sepenuhnya dan buka lagi, atau hapus data situs.
+4. Cek: logo BIODETECT x YPSA tampil, tab Guide terbuka, ikon di layar utama berganti.
+5. Firebase, `config.js`, `firestore.rules`, protokol Bluetooth, dan firmware **tidak berubah**.

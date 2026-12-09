@@ -1,81 +1,103 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BIODETECT — Dashboard</title>
-<link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#1E293B">
+<title>BIODETECT Agrobot — Dashboard</title>
+<link rel="icon" href="aset/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="komponen.css">
+<style>
+body:not(.presentasi) #main-presentasi { display: none; }
+.presentasi .isi-dash { display: none; }
+.presentasi #main-presentasi { display: block; }
+#pesan { z-index: 100; }
+.presentasi #pesan { display: none !important; }
+@media (max-height: 820px) { .layar-presentasi { min-height: calc(100vh - 40px); } .presentasi main { padding: 20px 40px; } .layar-presentasi { gap: 18px; } .layar-presentasi > .grid-3 { max-height: 330px; } .presentasi .kpi { padding: 18px 28px; } .layar-presentasi .ringkas div { font-size: 20px; } .layar-presentasi .ringkas b { font-size: 48px; } }
+.dash .kpi-nilai small { font-size: .5em; font-weight: 600; }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
-<body>
-<header>
-  <h1>🌶️ BIODETECT — Dashboard</h1>
-  <span id="l-robot" class="lampu mati">Robot</span>
-  <span id="l-net" class="lampu">Internet</span>
+<body class="dash">
+<aside class="samping">
+  <div class="kunci"><img class="bd" src="aset/biodetect-logo-horizontal-putih.svg" alt="BIODETECT Agrobot"><span class="garis"></span><img class="yp" src="aset/ypsa-putih.webp" alt="YPSA"></div>
+  <nav class="tab" aria-label="Pages"><button data-tab="langsung" class="aktif"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-activity"/></svg>Live</button><button data-tab="hasil"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-chart-column"/></svg>Results</button><button data-tab="dataset"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-database"/></svg>Dataset</button><button data-tab="evaluasi"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-flask-conical"/></svg>Evaluation</button><button data-tab="demo"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-presentation"/></svg>Demo</button><button data-tab="panduan"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-list-checks"/></svg>Guide</button></nav>
+</aside>
+<div class="isi-dash">
+<header class="atas">
+  <h1 id="judul-hal">Live</h1>
+  <span class="lampu mati" id="l-robot"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-smartphone"/></svg>Robot phone</span>
+  <span class="lampu" id="l-net"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-wifi"/></svg>Internet</span>
+  <span class="terakhir" id="terakhir"></span>
+  <button class="btn abu" id="btn-presentasi" style="min-height:36px"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-maximize"/></svg> Presentation mode</button>
 </header>
-<nav class="tab">
-  <button data-tab="langsung" class="aktif">Langsung</button>
-  <button data-tab="hasil">Hasil</button>
-  <button data-tab="dataset">Dataset</button>
-  <button data-tab="evaluasi">Evaluasi</button>
-  <button data-tab="demo">Demo</button>
-</nav>
 <main>
   <div id="peringatan-config" class="peringatan sembunyi" style="margin-bottom:12px">
-    Firebase belum diatur. Isi <b>config.js</b> (lihat PANDUAN-SETUP.md). Halaman Demo tetap bisa dipakai.
+    <svg class="ik" aria-hidden="true"><use href="ikon.svg#i-triangle-alert"/></svg><span>Firebase is not set up yet. Fill in <b>config.js</b> (see PANDUAN-SETUP.md). The Demo page still works.</span>
   </div>
 
-  <!-- ===================== LANGSUNG ===================== -->
+  <!-- ===================== LIVE ===================== -->
   <section class="hal aktif" id="tab-langsung">
-    <div class="kartu">
-      <h2>Kondisi robot</h2>
-      <div class="ubin">
-        <div id="u-online">HP robot<b>–</b></div>
-        <div id="u-bt">Bluetooth<b>–</b></div>
-        <div id="u-baterai">Baterai<b>–</b></div>
-        <div id="u-tangki">Tangki<b>–</b></div>
-        <div id="u-darurat">Darurat<b>–</b></div>
-        <div id="u-fase">Kegiatan<b>–</b></div>
+    <div class="grid-2" style="grid-template-columns:2fr 1fr;align-items:start">
+      <div>
+        <div class="kartu">
+          <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bot"/></svg>Robot status</h2>
+          <div class="ubin">
+            <div id="u-online">Robot phone<b>–</b></div>
+            <div id="u-bt">Bluetooth<b>–</b></div>
+            <div id="u-baterai">Battery<b>–</b></div>
+            <div id="u-tangki">Tank<b>–</b></div>
+            <div id="u-darurat">Emergency<b>–</b></div>
+            <div id="u-fase">Activity<b>–</b></div>
+          </div>
+          <p class="tebal" id="pesan-robot" style="margin:10px 0 0"></p>
+        </div>
+        <div class="kartu">
+          <h2 id="judul-misi"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-leaf"/></svg>Latest mission</h2>
+          <div class="ubin" id="ringkas-langsung"></div>
+          <div class="daftar-kartu" id="kartu-langsung" style="margin-top:var(--j3)"></div>
+        </div>
       </div>
-      <p class="tebal" id="pesan-robot" style="margin:10px 0 0"></p>
-    </div>
-    <div class="kartu">
-      <h2>Kendali jarak jauh</h2>
-      <div class="baris">
-        <div><label for="d-jumlah">Jumlah tanaman</label><input id="d-jumlah" type="number" min="1" max="30" value="10"></div>
-        <div><label for="d-mode">Mode</label><select id="d-mode"><option value="adaptif">Adaptif (pakai model)</option><option value="merata">Semprot merata (pembanding)</option></select></div>
-        <div><label for="d-terserang">Tanaman sebenarnya terserang</label><input id="d-terserang" placeholder="mis. 2,5,7 · 0 = semua sehat"></div>
+      <div>
+        <div class="kartu">
+          <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-play"/></svg>Mission control</h2>
+          <div class="baris" style="margin-bottom:var(--j3)">
+            <div><label for="d-jumlah">Number of plants</label><input id="d-jumlah" type="number" min="1" max="30" value="10"></div>
+            <div><label for="d-mode">Mode</label><select id="d-mode"><option value="adaptif">Adaptive</option><option value="merata">Spray all</option></select></div>
+          </div>
+          <label for="d-terserang">Plants that are REALLY infested</label>
+          <input id="d-terserang" placeholder="e.g. 2,5,7 · 0 = all healthy">
+          <div class="aksi-besar" style="margin-top:var(--j3)">
+            <button class="btn besar hijau" id="btn-mulai"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-play"/></svg> Start</button>
+            <button class="btn besar merah" id="btn-stop"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-square"/></svg> Stop</button>
+          </div>
+          <button class="btn abu" id="btn-runbook" style="width:100%;margin-top:var(--j3)"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-route"/></svg> Open mission runbook</button>
+          <p class="petunjuk" style="margin-top:var(--j2)">The robot phone runs the command if it is online and "Allow Start/Stop from dashboard" is on. The physical emergency button on the robot always works.</p>
+        </div>
       </div>
-      <div class="baris" style="margin-top:12px">
-        <button class="btn besar hijau" id="btn-mulai">▶ Mulai</button>
-        <button class="btn besar merah" id="btn-stop">⛔ Stop</button>
-      </div>
-      <p class="kecil">Perintah dijalankan oleh HP di robot bila HP online dan "Izinkan Mulai/Stop dari dashboard" aktif. Tombol darurat fisik di robot tetap berfungsi.</p>
-    </div>
-    <div class="kartu">
-      <h2 id="judul-misi">Misi terbaru</h2>
-      <div class="ubin" id="ringkas-langsung"></div>
-      <div class="daftar-kartu" id="kartu-langsung" style="margin-top:10px"></div>
     </div>
   </section>
 
-  <!-- ===================== HASIL ===================== -->
+  <!-- ===================== RESULTS ===================== -->
   <section class="hal" id="tab-hasil">
     <div class="kartu">
-      <h2>Pilih misi</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-route"/></svg>Choose a mission</h2>
       <div class="baris">
         <select id="pilih-misi"></select>
-        <button class="btn abu" id="btn-muat-misi" style="flex:0 0 auto">Muat ulang daftar</button>
+        <button class="btn abu" id="btn-muat-misi" style="flex:0 0 auto"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-rotate-cw"/></svg> Reload list</button>
       </div>
     </div>
-    <div class="kartu">
-      <h2>Ringkasan</h2>
+    <div class="grid-4" id="kpi-hasil"><div class="kpi" id="k-h1"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-target"/></svg>Model accuracy<span class="kpi-hipotesis">H1</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 85%</div><span class="kpi-status">No data yet</span></div><div class="kpi" id="k-h2"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-crosshair"/></svg>Targeting accuracy<span class="kpi-hipotesis">H2</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 80%</div><span class="kpi-status">No data yet</span></div><div class="kpi" id="k-h3"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-droplets"/></svg>Liquid saved<span class="kpi-hipotesis">H3</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 40%</div><span class="kpi-status">No data yet</span></div>
+      <div class="kpi" id="k-cairan"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-droplet"/></svg>Total liquid</div><span class="kpi-nilai">–</span><div class="kpi-target">This mission</div><span class="kpi-status">Info</span></div>
+    </div>
+    <div class="kartu" style="margin-top:var(--j3)">
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-list-checks"/></svg>Summary</h2>
       <div class="ubin" id="ringkas-hasil"></div>
-      <p class="kecil" id="ket-hasil"></p>
-      <button class="btn abu" id="btn-csv">⬇ Unduh tabel (Excel/CSV)</button>
+      <p class="kecil" id="ket-hasil" style="margin-top:var(--j2)"></p>
+      <button class="btn abu" id="btn-csv" style="margin-top:var(--j3)"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-download"/></svg> Download table (Excel/CSV)</button>
     </div>
     <div class="kartu" style="overflow-x:auto">
       <table id="tabel-hasil"></table>
@@ -85,40 +107,38 @@
   <!-- ===================== DATASET ===================== -->
   <section class="hal" id="tab-dataset">
     <div class="kartu">
-      <h2>Jumlah foto per kelas</h2>
-      <div class="ubin" id="dataset-kelas"></div>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-database"/></svg>Photos per class</h2>
+      <div class="grid-3" id="dataset-kelas"></div>
     </div>
     <div class="kartu" style="overflow-x:auto">
-      <h2>Jumlah foto per tanaman</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-sprout"/></svg>Photos per plant</h2>
       <table id="dataset-kode"></table>
     </div>
     <div class="kartu">
-      <h2>Unduh foto</h2>
-      <p class="petunjuk">File <b>latihan</b> berisi folder per kelas, tanpa tanaman uji. Unggah tiap folder ke kelas yang sama di Teachable Machine.</p>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-download"/></svg>Download photos</h2>
+      <p class="petunjuk">The <b>training</b> file has one folder per class, without the test plants. Upload each folder to the same class in Teachable Machine.</p>
       <div class="baris">
-        <button class="btn hijau" id="btn-unduh-latih">⬇ Unduh untuk latihan (ZIP)</button>
-        <button class="btn abu" id="btn-unduh-uji">⬇ Unduh foto uji (ZIP)</button>
+        <button class="btn hijau" id="btn-unduh-latih"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-download"/></svg> Download for training (ZIP)</button>
+        <button class="btn abu" id="btn-unduh-uji"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-download"/></svg> Download test photos (ZIP)</button>
       </div>
       <p class="kecil" id="info-unduh"></p>
     </div>
   </section>
 
-  <!-- ===================== EVALUASI ===================== -->
+  <!-- ===================== EVALUATION ===================== -->
   <section class="hal" id="tab-evaluasi">
     <div class="kartu">
-      <h2>Uji model pada tanaman uji</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-flask-conical"/></svg>Test the model on test plants</h2>
       <p class="petunjuk" id="info-tanaman-uji"></p>
-      <label for="e-url">Tautan model Teachable Machine</label>
+      <label for="e-url">Teachable Machine model link</label>
       <input id="e-url" placeholder="https://teachablemachine.withgoogle.com/models/xxxx/">
-      <button class="btn hijau" id="btn-uji" style="margin-top:10px;width:100%">▶ Uji Model</button>
+      <button class="btn hijau" id="btn-uji" style="margin-top:10px;width:100%"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-play"/></svg> Test Model</button>
       <p class="kecil" id="info-uji"></p>
     </div>
     <div class="kartu sembunyi" id="hasil-uji">
-      <h2>Hasil</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-chart-column"/></svg>Results</h2>
       <div class="ubin" id="metrik-utama"></div>
-      <h2 style="margin-top:14px">Confusion matrix (baris = jawaban asli, kolom = tebakan model)</h2>
-      <div style="overflow-x:auto"><table class="cm" id="tabel-cm"></table></div>
-      <h2 style="margin-top:14px">Per kelas</h2>
+      <h2 style="margin-top:var(--j4)">Per class</h2>
       <div style="overflow-x:auto"><table id="tabel-kelas"></table></div>
     </div>
   </section>
@@ -126,12 +146,32 @@
   <!-- ===================== DEMO ===================== -->
   <section class="hal" id="tab-demo">
     <div class="kartu">
-      <h2>Mode Demo (cadangan saat pitching)</h2>
-      <p class="petunjuk">Bila robot bermasalah, unggah foto tanaman. Model menebak dan menunjukkan keputusan yang akan diambil robot. Memakai tautan model di halaman Evaluasi.</p>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-presentation"/></svg>Demo mode (backup for pitching)</h2>
+      <p class="petunjuk">If the robot has a problem, upload plant photos. The model guesses and shows the decision the robot would take. It uses the model link from the Evaluation page.</p>
       <input type="file" id="demo-file" accept="image/*" multiple>
     </div>
     <div class="daftar-kartu" id="demo-hasil"></div>
   </section>
+  <!-- ===================== GUIDE ===================== -->
+  <section class="hal" id="tab-panduan">
+    <div id="panduan-isi"></div>
+  </section>
+</main>
+<footer class="kaki-hal">BIODETECT Agrobot · YPSA · 2026</footer>
+</div>
+
+<!-- ===================== PRESENTATION MODE ===================== -->
+<main id="main-presentasi">
+  <div class="layar-presentasi">
+    <div class="kepala">
+      <div><div class="kunci"><img class="bd" src="aset/biodetect-logo-horizontal-putih.svg" alt="BIODETECT Agrobot"><span class="garis"></span><img class="yp" src="aset/ypsa-putih.webp" alt="YPSA"></div><div class="sub" style="margin-top:12px">Robot that detects aphids and sprays plant-based biopesticide</div></div>
+      <button class="btn abu" id="btn-keluar-presentasi" style="min-height:40px"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-x"/></svg> Exit (Esc)</button>
+    </div>
+    <h1 id="p-judul">Robot test results</h1>
+    <div class="grid-3"><div class="kpi" id="p-h1"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-target"/></svg>Model accuracy<span class="kpi-hipotesis">H1</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 85%</div><span class="kpi-status">No data yet</span></div><div class="kpi" id="p-h2"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-crosshair"/></svg>Targeting accuracy<span class="kpi-hipotesis">H2</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 80%</div><span class="kpi-status">No data yet</span></div><div class="kpi" id="p-h3"><div class="kpi-label"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-droplets"/></svg>Liquid saved<span class="kpi-hipotesis">H3</span></div><span class="kpi-nilai">–</span><div class="kpi-target">Target ≥ 40%</div><span class="kpi-status">No data yet</span></div></div>
+    <div class="ringkas"><div>Plants checked<b id="p-n">–</b></div><div>Sprayed<b id="p-semprot">–</b></div><div>Total liquid<b id="p-cairan">–</b></div></div>
+    <div class="kaki"><span>BIODETECT Agrobot · YPSA · 2026</span><span>Press Esc to exit</span></div>
+  </div>
 </main>
 <div id="pesan"></div>
 <script type="module" src="dashboard.js"></script>

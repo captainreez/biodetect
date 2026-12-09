@@ -1,80 +1,97 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5d1e">
-<title>BIODETECT — Robot</title>
+<meta name="theme-color" content="#1E293B">
+<title>BIODETECT Agrobot</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
-<!-- Pustaka model Teachable Machine (sama dengan kode ekspor Teachable Machine) -->
+<link rel="icon" href="aset/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="aset/apple-touch-icon.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="komponen.css">
+<!-- Teachable Machine libraries (same as the Teachable Machine export code) -->
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 </head>
-<body>
-<header>
-  <h1>🌶️ BIODETECT</h1>
-  <span id="l-bt" class="lampu mati">Robot</span>
-  <span id="l-model" class="lampu mati">Model</span>
-  <span id="l-net" class="lampu">Internet</span>
+<body class="hp">
+<header class="app">
+  <div class="kunci"><img class="bd" src="aset/biodetect-logo-horizontal-putih.svg" alt="BIODETECT Agrobot"><span class="garis"></span><img class="yp" src="aset/ypsa-putih.webp" alt="YPSA"></div>
+  <div class="pil">
+    <span id="l-bt" class="lampu mati"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bluetooth"/></svg>Robot</span>
+    <span id="l-net" class="lampu"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-wifi"/></svg>Internet</span>
+    <span id="l-model" class="lampu mati"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-cpu"/></svg>Model</span>
+  </div>
 </header>
-<nav class="tab">
-  <button data-tab="robot" class="aktif">Robot</button>
-  <button data-tab="foto">Kumpul Foto</button>
-  <button data-tab="model">Model</button>
-  <button data-tab="kalibrasi">Kalibrasi</button>
-  <button data-tab="misi">Misi</button>
-</nav>
+<div class="spanduk-offline"><svg class="ik s" aria-hidden="true"><use href="ikon.svg#i-wifi-off"/></svg>No internet. The robot keeps working; data is sent when the connection returns.</div>
 <main>
-  <div id="peringatan-config" class="peringatan sembunyi" style="margin-bottom:12px">
-    Firebase belum diatur. Aplikasi tetap bisa mengendalikan robot, tetapi data belum terkirim ke cloud.
-    Mentor: isi <b>config.js</b> (lihat PANDUAN-SETUP.md).
+  <div id="peringatan-config" class="peringatan sembunyi" style="margin-bottom:var(--j3)">
+    <svg class="ik s" aria-hidden="true"><use href="ikon.svg#i-triangle-alert"/></svg>
+    <span>Firebase is not set up. The app can still drive the robot, but data is not sent to the cloud. Mentor: fill in <b>config.js</b> (see PANDUAN-SETUP.md).</span>
   </div>
 
-  <div class="bingkai sembunyi" id="wadah-kamera"><video id="kamera" playsinline muted></video></div>
+  <div class="bingkai sembunyi" id="wadah-kamera">
+    <video id="kamera" playsinline muted></video>
+    <button class="ganti-kamera" id="btn-ganti-kamera" aria-label="Switch between front and back camera"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-rotate-cw"/></svg><span>Switch camera</span></button>
+  </div>
+
+  <!-- ===================== GUIDE ===================== -->
+  <section class="hal" id="tab-panduan">
+    <button class="btn hantu" data-tab-ke="robot" style="margin-bottom:var(--j3)"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-chevron-right" transform="rotate(180 12 12)"/></svg> Back to Robot</button>
+    <div id="panduan-isi"></div>
+  </section>
 
   <!-- ===================== ROBOT ===================== -->
   <section class="hal aktif" id="tab-robot">
     <div class="kartu">
-      <h2>1. Sambungkan robot</h2>
-      <p class="petunjuk">Nyalakan saklar robot, lalu ketuk tombol di bawah dan pilih <b>BIODETECT-ROBOT</b>.</p>
-      <button class="btn besar" id="btn-sambung">🔗 Sambungkan Robot</button>
-      <p class="kecil" style="margin-top:8px">Bila robot tidak muncul: pastikan Bluetooth dan Lokasi HP menyala, lalu izinkan Chrome mengakses "Perangkat di sekitar".
-        <a href="#" id="btn-lupa">Pilih robot lain</a></p>
+      <div class="kartu-panduan-mulai">
+        <div><h2 style="margin:0"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-list-checks"/></svg>New here?</h2>
+        <p class="petunjuk" style="margin:4px 0 0">Follow the step-by-step guide to run the whole system.</p></div>
+        <button class="btn" data-tab-ke="panduan"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-play"/></svg> Open Guide</button>
+      </div>
     </div>
     <div class="kartu">
-      <h2>2. Kondisi robot</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bluetooth"/></svg>1. Connect the robot</h2>
+      <p class="petunjuk">Switch the robot on, tap the button below, and choose <b>BIODETECT-ROBOT</b>.</p>
+      <button class="btn besar" id="btn-sambung">Connect Robot</button>
+      <p class="kecil" style="margin-top:var(--j2)">Robot not listed? Make sure Bluetooth and Location are on, then allow Chrome to use "Nearby devices".
+        <a href="#" id="btn-lupa">Choose another robot</a></p>
+    </div>
+    <div class="kartu">
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bot"/></svg>2. Robot status</h2>
       <div class="ubin">
         <div id="u-bt">Bluetooth<b>–</b></div>
-        <div id="u-baterai">Baterai<b>–</b></div>
-        <div id="u-tangki">Tangki<b>–</b></div>
-        <div id="u-darurat">Tombol darurat<b>–</b></div>
+        <div id="u-baterai">Battery<b>–</b></div>
+        <div id="u-tangki">Tank<b>–</b></div>
+        <div id="u-darurat">Emergency button<b>–</b></div>
       </div>
     </div>
-    <button class="btn besar merah" id="btn-stop-robot">⛔ STOP</button>
   </section>
 
-  <!-- ===================== KUMPUL FOTO ===================== -->
+  <!-- ===================== PHOTOS ===================== -->
   <section class="hal" id="tab-foto">
     <div class="kartu">
-      <h2>Kumpul foto untuk melatih model</h2>
-      <p class="petunjuk">Pasang HP di tiang robot. Taruh tanaman di penanda lantai. Bagian di dalam kotak putus-putus yang akan tersimpan.</p>
-      <div class="baris">
-        <div><label for="kode">Kode tanaman</label><select id="kode"></select></div>
-        <div><label for="kelas">Kelas (hasil cek kaca pembesar)</label><select id="kelas"></select></div>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-camera"/></svg>Collect photos to train the model</h2>
+      <p class="petunjuk">Mount the phone on the robot pole. Place the plant on the floor marker. Only the part inside the corner frame is saved.</p>
+      <div id="peringatan-depan" class="peringatan sembunyi" style="margin-bottom:var(--j3)">
+        <svg class="ik s" aria-hidden="true"><use href="ikon.svg#i-triangle-alert"/></svg>
+        <span>You are using the <b>front camera</b>. Its photos look different from the robot's back camera. For the training dataset, switch to the back camera.</span>
       </div>
-      <p class="kecil" id="info-uji"></p>
-      <button class="btn besar hijau" id="btn-foto" style="margin-top:10px">📸 Ambil Foto</button>
+      <div class="baris">
+        <div><label for="kode">Plant code</label><select id="kode"></select></div>
+        <div><label for="kelas">Class (after magnifier check)</label><select id="kelas"></select></div>
+      </div>
+      <p class="kecil" id="info-uji" style="margin-top:var(--j2)"></p>
+      <button class="btn besar hijau" id="btn-foto" style="margin-top:var(--j3)"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-camera"/></svg> Take Photo</button>
     </div>
     <div class="kartu">
-      <h2>Jumlah foto</h2>
-      <div class="ubin" id="hitung-kelas"></div>
-      <p class="kecil">Target: sehat ≥ 150, kutu_daun ≥ 150, latar ≥ 80. Usahakan jumlah tiap kelas seimbang.</p>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-database"/></svg>Photo count</h2>
+      <div id="hitung-kelas"></div>
+      <p class="kecil" style="margin-top:var(--j3)">Try to keep the number of photos per class balanced.</p>
     </div>
     <div class="kartu">
-      <h2>Foto terakhir sesi ini</h2>
-      <p class="petunjuk">Foto buram atau salah label? Ketuk <b>Hapus</b>.</p>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-image"/></svg>Latest photos this session</h2>
+      <p class="petunjuk">Blurry or wrong label? Tap <b>Delete</b>.</p>
       <div class="daftar-kartu" id="foto-terakhir"></div>
     </div>
   </section>
@@ -82,73 +99,90 @@
   <!-- ===================== MODEL ===================== -->
   <section class="hal" id="tab-model">
     <div class="kartu">
-      <h2>Model dari Teachable Machine</h2>
-      <p class="petunjuk">Di Teachable Machine: Export Model → Tensorflow.js → Upload my model. Tempel tautannya di sini.</p>
-      <label for="model-url">Tautan model</label>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-cpu"/></svg>Model from Teachable Machine</h2>
+      <p class="petunjuk">In Teachable Machine: Export Model → Tensorflow.js → Upload my model. Paste the link here.</p>
+      <label for="model-url">Model link</label>
       <input id="model-url" placeholder="https://teachablemachine.withgoogle.com/models/xxxx/">
-      <button class="btn" id="btn-muat-model" style="margin-top:10px;width:100%">Muat &amp; Simpan Model</button>
-      <p class="kecil" id="info-model">Belum ada model.</p>
+      <button class="btn" id="btn-muat-model" style="margin-top:var(--j3);width:100%">Load &amp; Save Model</button>
+      <p class="kecil" id="info-model" style="margin-top:var(--j2)">No model yet.</p>
     </div>
     <div class="kartu">
-      <h2>Coba tebak dari kamera</h2>
-      <button class="btn abu" id="btn-coba" style="width:100%">🔍 Tebak Sekarang</button>
-      <div id="hasil-coba" style="margin-top:10px"></div>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-scan-search"/></svg>Try a guess from the camera</h2>
+      <button class="btn abu" id="btn-coba" style="width:100%"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-scan-search"/></svg> Guess Now</button>
+      <div id="hasil-coba" style="margin-top:var(--j3)"></div>
     </div>
   </section>
 
-  <!-- ===================== KALIBRASI ===================== -->
+  <!-- ===================== CALIBRATE ===================== -->
   <section class="hal" id="tab-kalibrasi">
     <div class="kartu">
-      <h2>Tes robot</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-wrench"/></svg>Test the robot</h2>
       <div class="baris">
-        <button class="btn abu" id="btn-tes-motor">Tes motor</button>
-        <button class="btn abu" id="btn-tes-pompa">Semprot 1 detik</button>
-        <button class="btn abu" id="btn-baca-sensor">Baca sensor garis</button>
+        <button class="btn abu" id="btn-tes-motor">Test motors</button>
+        <button class="btn abu" id="btn-tes-pompa">Spray 1 second</button>
+        <button class="btn abu" id="btn-baca-sensor">Read line sensors</button>
       </div>
-      <p class="kecil" id="info-sensor"></p>
+      <p class="kecil" id="info-sensor" style="margin-top:var(--j2)"></p>
     </div>
     <div class="kartu">
-      <h2>Ukur debit pompa</h2>
-      <p class="petunjuk">Arahkan nozzle ke gelas ukur, ketuk tombol (semprot 10 detik), lalu baca volumenya. Debit = volume ÷ 10.</p>
-      <button class="btn abu" id="btn-debit" style="width:100%">Semprot 10 detik</button>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-droplet"/></svg>Measure pump flow</h2>
+      <p class="petunjuk">Aim the nozzle into a measuring cup, tap the button (sprays for 10 seconds), then read the volume. Flow = volume ÷ 10.</p>
+      <button class="btn abu" id="btn-debit" style="width:100%">Spray 10 seconds</button>
     </div>
     <div class="kartu">
-      <h2>Aturan semprot adaptif</h2>
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-sliders-horizontal"/></svg>Adaptive spray rules</h2>
       <div class="baris">
-        <div><label for="a-rendah">Ambang semprot singkat (%)</label><input id="a-rendah" type="number" min="0" max="100"></div>
-        <div><label for="a-tinggi">Ambang semprot penuh (%)</label><input id="a-tinggi" type="number" min="0" max="100"></div>
+        <div><label for="a-rendah">Short-spray threshold (%)</label><input id="a-rendah" type="number" min="0" max="100"></div>
+        <div><label for="a-tinggi">Full-spray threshold (%)</label><input id="a-tinggi" type="number" min="0" max="100"></div>
       </div>
-      <div class="baris">
-        <div><label for="a-singkat">Lama semprot singkat (ms)</label><input id="a-singkat" type="number" min="0" max="10000"></div>
-        <div><label for="a-penuh">Lama semprot penuh (ms)</label><input id="a-penuh" type="number" min="0" max="10000"></div>
+      <div class="baris" style="margin-top:var(--j3)">
+        <div><label for="a-singkat">Short-spray time (ms)</label><input id="a-singkat" type="number" min="0" max="10000"></div>
+        <div><label for="a-penuh">Full-spray time (ms)</label><input id="a-penuh" type="number" min="0" max="10000"></div>
       </div>
-      <label for="a-debit">Debit pompa (ml/detik)</label><input id="a-debit" type="number" step="0.1" min="0">
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="a-jauh"> Izinkan Mulai/Stop dari dashboard</label>
-      <button class="btn hijau" id="btn-simpan-atur" style="margin-top:12px;width:100%">Simpan Pengaturan</button>
-      <p class="kecil">Aturan: bila model menebak <b>kutu_daun</b> dengan keyakinan ≥ ambang penuh → semprot penuh; ≥ ambang singkat → semprot singkat; selain itu tidak disemprot.</p>
+      <label for="a-debit" style="margin-top:var(--j3)">Pump flow (ml/second)</label><input id="a-debit" type="number" step="0.1" min="0">
+      <label style="display:flex;gap:var(--j2);align-items:center;margin-top:var(--j3)"><input type="checkbox" id="a-jauh"> Allow Start/Stop from the dashboard</label>
+      <button class="btn hijau" id="btn-simpan-atur" style="margin-top:var(--j3);width:100%">Save Settings</button>
+      <p class="kecil" style="margin-top:var(--j2)">Rule: if the model guesses <b>aphids</b> with confidence ≥ the full-spray threshold → full spray; ≥ the short-spray threshold → short spray; otherwise no spray.</p>
     </div>
   </section>
 
-  <!-- ===================== MISI ===================== -->
+  <!-- ===================== MISSION ===================== -->
   <section class="hal" id="tab-misi">
     <div class="kartu">
-      <h2>Atur misi</h2>
+      <div class="kartu-panduan-mulai">
+        <div><h2 style="margin:0"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-list-checks"/></svg>Mission runbook</h2>
+        <p class="petunjuk" style="margin:4px 0 0">Course, connect, checks, run, problems, finish. Step by step.</p></div>
+        <button class="btn abu" data-tab-ke="panduan" data-runbook="1"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-chevron-right"/></svg> Open runbook</button>
+      </div>
+    </div>
+    <div class="kartu kokpit">
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-route"/></svg>Mission status</h2>
+      <div class="fase-teks"><svg class="ik" id="ikon-fase" aria-hidden="true"><use href="ikon.svg#i-circle-check"/></svg><p id="status-misi" data-fase="siap" data-n="0" data-jumlah="0">Ready.</p></div>
+      <ol class="fase" id="langkah-misi"><li data-f="berjalan">Drive</li><li data-f="memotret">Detect</li><li data-f="menyemprot">Spray</li></ol>
+      <div class="angka-misi"><div>Sprayed<b id="m-semprot">0</b></div><div>Skipped<b id="m-lewat">0</b></div><div>Liquid<b id="m-cairan">0 ml</b></div></div>
+    </div>
+    <div class="kartu">
+      <h2><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-sliders-horizontal"/></svg>Mission setup</h2>
       <div class="baris">
-        <div><label for="m-jumlah">Jumlah tanaman</label><input id="m-jumlah" type="number" min="1" max="30" value="10"></div>
+        <div><label for="m-jumlah">Number of plants</label><input id="m-jumlah" type="number" min="1" max="30" value="10"></div>
         <div><label for="m-mode">Mode</label>
-          <select id="m-mode"><option value="adaptif">Adaptif (pakai model)</option><option value="merata">Semprot merata (pembanding)</option></select></div>
+          <select id="m-mode"><option value="adaptif">Adaptive</option><option value="merata">Spray all</option></select></div>
       </div>
-      <label for="m-terserang">Nomor tanaman yang SEBENARNYA terserang (untuk penilaian)</label>
-      <input id="m-terserang" placeholder="contoh: 2,5,7 — ketik 0 bila semua sehat, kosongkan bila tidak dinilai">
-      <div class="baris" style="margin-top:12px">
-        <button class="btn besar hijau" id="btn-mulai">▶ MULAI</button>
-        <button class="btn besar merah" id="btn-stop">⛔ STOP</button>
-      </div>
-      <p class="tebal" id="status-misi" style="margin:10px 0 0">Siap.</p>
+      <label for="m-terserang" style="margin-top:var(--j3)">Plant numbers that are REALLY infested (for scoring)</label>
+      <input id="m-terserang" placeholder="example: 2,5,7 — type 0 if all are healthy, leave empty to skip scoring">
+      <button class="btn besar hijau" id="btn-mulai" style="margin-top:var(--j3)"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-play"/></svg> START</button>
     </div>
     <div class="daftar-kartu" id="kartu-misi"></div>
   </section>
 </main>
+<div class="bilah-stop"><button class="btn merah besar" id="btn-stop"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-octagon-alert"/></svg> EMERGENCY STOP</button></div>
+<nav class="tab" aria-label="Main menu">
+  <button data-tab="robot" class="aktif" aria-current="page"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bot"/></svg><span>Robot</span></button>
+  <button data-tab="foto"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-camera"/></svg><span>Photos</span></button>
+  <button data-tab="model"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-cpu"/></svg><span>Model</span></button>
+  <button data-tab="kalibrasi"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-sliders-horizontal"/></svg><span>Calibrate</span></button>
+  <button data-tab="misi"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-route"/></svg><span>Mission</span></button>
+</nav>
 <div id="pesan"></div>
 <script type="module" src="app.js"></script>
 <script>

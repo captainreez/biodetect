@@ -1,6 +1,10 @@
 // Service worker: menyimpan aplikasi dan model di HP agar tetap jalan saat offline.
-const VERSI = "biodetect-v2";
-const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "fb.js", "config.js", "style.css", "manifest.json", "icon.svg"];
+const VERSI = "biodetect-v3";
+const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "guide.js", "fb.js", "config.js",
+  "tokens.css", "komponen.css", "ikon.svg", "manifest.json", "icon.svg",
+  "fonts/montserrat-latin.woff2", "fonts/opensans-latin.woff2",
+  "aset/biodetect-logo-horizontal-putih.svg", "aset/ypsa-putih.webp", "aset/favicon.svg", "aset/apple-touch-icon.png",
+  "aset/icon-192.png", "aset/icon-512.png", "aset/icon-maskable-512.png"];
 const LUAR_CACHE = ["cdn.jsdelivr.net", "www.gstatic.com", "teachablemachine.withgoogle.com", "storage.googleapis.com"];
 
 self.addEventListener("install", (e) => {

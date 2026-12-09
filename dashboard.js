@@ -1,14 +1,19 @@
 // =====================================================================
-//  BIODETECT Agrobot — DASHBOARD WEB (pemantauan, hasil, dataset, evaluasi, demo)
-//  Siswa tidak perlu mengubah file ini.
+//  BIODETECT Agrobot — DASHBOARD WEB (Live, Results, Dataset, Evaluation, Demo)
+//  All text on screen is English. Internal ids and Firestore fields stay Indonesian.
+//  Students do not need to edit this file.
 // =====================================================================
 import {
   db, siap, configTerisi, doc, collection, setDoc, getDocs, onSnapshot, query, where, orderBy, limit,
 } from "./fb.js";
 import { KELAS, KELAS_KUTU, KELAS_LATAR, TANAMAN_UJI, ATURAN_BAWAAN } from "./config.js";
 
+import { muatPanduan } from "./guide.js";
 const $ = (s) => document.querySelector(s);
+const TARGET_FOTO = { sehat: 150, kutu_daun: 150, latar: 80 }; // same as the phone app
 const persen = (x) => (x == null || isNaN(x) ? "–" : (x * 100).toFixed(1) + "%");
+const persen0 = (x) => (x == null || isNaN(x) ? "–" : Math.round(x * 100) + "%");
+const TARGET = { h1: 0.85, h2: 0.80, h3: 0.40 }; // targets from the project abstract
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 let timerPesan = null;
@@ -23,16 +28,43 @@ function pesan(teks, warna = "") {
 document.querySelectorAll("nav.tab button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("nav.tab button").forEach((x) => x.classList.toggle("aktif", x === b));
   document.querySelectorAll("section.hal").forEach((s) => s.classList.toggle("aktif", s.id === "tab-" + b.dataset.tab));
+  $("#judul-hal").textContent = b.textContent.trim();
   if (b.dataset.tab === "hasil") muatDaftarMisi();
 }));
 const lampuNet = () => ($("#l-net").className = "lampu " + (navigator.onLine ? "ok" : "waspada"));
 window.addEventListener("online", lampuNet); window.addEventListener("offline", lampuNet); lampuNet();
 
+muatPanduan($("#panduan-isi"), { konteks: "dash", buka: (t) => document.querySelector(`nav.tab button[data-tab="${t}"]`).click() });
+$("#btn-runbook").addEventListener("click", () => {
+  document.querySelector('nav.tab button[data-tab="panduan"]').click();
+  setTimeout(() => $("#panduan-isi").__keRunbook?.(), 60);
+});
 if (!configTerisi) $("#peringatan-config").classList.remove("sembunyi");
 
 function setUbin(id, teks, kelas) { const el = $(id); el.querySelector("b").textContent = teks; el.className = kelas || ""; }
 const kelasLabel = (k) => (k === KELAS_KUTU ? "kutu" : k === KELAS_LATAR ? "latar" : "sehat");
-const KET = { penuh: "💧 Semprot penuh", singkat: "💧 Semprot singkat", merata: "💧 Semprot (merata)", tidak: "— Tidak disemprot", bukan_tanaman: "— Bukan tanaman" };
+const NAMA_KELAS = { sehat: "healthy", kutu_daun: "aphids", latar: "background" };
+const nama = (k) => NAMA_KELAS[k] || k;
+const KET = { penuh: "Full spray", singkat: "Short spray", merata: "Sprayed (all)", tidak: "Not sprayed", bukan_tanaman: "Not a plant" };
+const ketLabel = (k) => (k === "penuh" || k === "merata" ? "semprot" : k === "singkat" ? "singkat" : "latar");
+const STATUS_MISI = { berjalan: "running", selesai: "done", dihentikan: "stopped", gagal: "failed" };
+const waktu = (ms) => new Date(ms).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
+// Kartu KPI: id = "k-" (Results) atau "p-" (Presentation). nilai 0..1 atau null.
+function setKpi(id, nilai, target, teksNilai) {
+  const el = document.getElementById(id); if (!el) return;
+  const ok = nilai != null && !isNaN(nilai) ? nilai >= target : null;
+  el.className = "kpi" + (ok === true ? " tercapai" : ok === false ? " belum" : "");
+  el.querySelector(".kpi-nilai").textContent = teksNilai ?? persen0(nilai);
+  el.querySelector(".kpi-status").textContent = ok === true ? "Reached" : ok === false ? "Not reached yet" : "No data yet";
+}
+function isiKpi(awal, r) {
+  setKpi(awal + "h1", h1Tersimpan(), TARGET.h1);
+  setKpi(awal + "h2", r ? r.ketepatan : null, TARGET.h2);
+  setKpi(awal + "h3", r ? r.hemat : null, TARGET.h3);
+}
+const h1Tersimpan = () => { const v = parseFloat(localStorage.getItem("biodetect_h1")); return isNaN(v) ? null : v; };
+let ringkasTerakhir = null, misiTerakhir = null;
 
 function bacaTerserang(teks) {
   teks = (teks || "").trim();
@@ -60,19 +92,19 @@ function hitungRingkas(m, baris) {
 }
 function ubinRingkas(m, r) {
   return `
-    <div>Tanaman diproses<b>${r.n} / ${m.jumlah ?? "–"}</b></div>
-    <div>Mode<b>${esc(m.mode ?? "–")}</b></div>
-    <div>Disemprot<b>${r.disemprot}</b></div>
-    <div>Total cairan<b>${r.totalMl.toFixed(1)} ml</b></div>
-    <div class="${r.hemat != null ? "ok" : ""}">Hemat vs merata<b>${persen(r.hemat)}</b></div>
-    <div>Ketepatan sasaran<b>${persen(r.ketepatan)}</b></div>
-    <div>Keberhasilan deteksi<b>${persen(r.deteksi)}</b></div>
-    <div>Akurasi identifikasi<b>${persen(r.identifikasi)}</b></div>`;
+    <div>Plants processed<b>${r.n} / ${m.jumlah ?? "–"}</b></div>
+    <div>Mode<b>${m.mode === "adaptif" ? "Adaptive" : m.mode === "merata" ? "Spray all" : esc(m.mode ?? "–")}</b></div>
+    <div>Sprayed<b>${r.disemprot}</b></div>
+    <div>Total liquid<b>${r.totalMl.toFixed(1)} ml</b></div>
+    <div class="${r.hemat != null ? "ok" : ""}">Liquid saved<b>${persen(r.hemat)}</b></div>
+    <div>Targeting accuracy<b>${persen(r.ketepatan)}</b></div>
+    <div>Detection rate<b>${persen(r.deteksi)}</b></div>
+    <div>Identification accuracy<b>${persen(r.identifikasi)}</b></div>`;
 }
 function kartuTanaman(d) {
   return `<div class="tkartu ${d.durasi_ms > 0 ? "semprot" : "tidak"}">${d.foto ? `<img src="${d.foto}" alt="">` : ""}
-    <div class="isi"><b>Tanaman ${d.no}</b><br><span class="label ${kelasLabel(d.kelas)}">${esc(d.kelas)}</span> ${Math.round((d.yakin || 0) * 100)}%<br>
-    ${KET[d.keputusan] || esc(d.keputusan)}<br><span class="kecil">${d.ml ?? 0} ml${d.benar_terserang === true ? " · asli: terserang" : d.benar_terserang === false ? " · asli: sehat" : ""}</span></div></div>`;
+    <div class="isi"><b>Plant ${d.no}</b><br><span class="label ${kelasLabel(d.kelas)}">${esc(nama(d.kelas))}</span> ${Math.round((d.yakin || 0) * 100)}%<br>
+    ${KET[d.keputusan] || esc(d.keputusan)}<br><span class="kecil">${d.ml ?? 0} ml${d.benar_terserang === true ? " · truth: infested" : d.benar_terserang === false ? " · truth: healthy" : ""}</span></div></div>`;
 }
 
 // =====================================================================
@@ -84,14 +116,15 @@ function tampilStatus() {
   const online = d.terakhir_ms && Date.now() - d.terakhir_ms < 45000;
   $("#l-robot").className = "lampu " + (online ? "ok" : "mati");
   setUbin("#u-online", online ? "Online" : "Offline", online ? "ok" : "bahaya");
-  setUbin("#u-bt", d.bt ? "Tersambung" : "Belum", d.bt ? "ok" : "bahaya");
+  setUbin("#u-bt", d.bt ? "Connected" : "Not yet", d.bt ? "ok" : "bahaya");
   const v = d.baterai_mV ? d.baterai_mV / 1000 : null;
   setUbin("#u-baterai", v ? v.toFixed(1) + " V" : "–", v == null ? "" : v < 9.6 ? "bahaya" : v < 10.5 ? "waspada" : "ok");
-  setUbin("#u-tangki", d.tangki == null ? "Cek manual" : d.tangki ? "Terisi" : "KOSONG", d.tangki == null ? "" : d.tangki ? "ok" : "bahaya");
-  setUbin("#u-darurat", d.darurat == null ? "–" : d.darurat ? "DITEKAN" : "Aman", d.darurat == null ? "" : d.darurat ? "bahaya" : "ok");
-  const fase = { siap: "Siap", berjalan: "Berjalan", memotret: "Memotret", menyemprot: "Menyemprot" }[d.fase] || "–";
+  setUbin("#u-tangki", d.tangki == null ? "Check by eye" : d.tangki ? "Filled" : "EMPTY", d.tangki == null ? "" : d.tangki ? "ok" : "bahaya");
+  setUbin("#u-darurat", d.darurat == null ? "–" : d.darurat ? "PRESSED" : "Safe", d.darurat == null ? "" : d.darurat ? "bahaya" : "ok");
+  const fase = { siap: "Ready", berjalan: "Driving", memotret: "Detecting", menyemprot: "Spraying" }[d.fase] || "–";
   setUbin("#u-fase", d.jumlah && d.fase !== "siap" ? `${fase} (${d.tanaman_ke}/${d.jumlah})` : fase, "");
-  $("#pesan-robot").textContent = online ? (d.pesan || "") : "HP robot belum online. Buka aplikasi BIODETECT di HP.";
+  if (d.terakhir_ms) $("#terakhir").textContent = "Last update: " + new Date(d.terakhir_ms).toLocaleTimeString("en-GB");
+  $("#pesan-robot").textContent = online ? (d.pesan || "") : "The robot phone is not online. Open the BIODETECT app on the phone.";
 }
 setInterval(tampilStatus, 5000);
 
@@ -102,26 +135,29 @@ if (configTerisi) {
     onSnapshot(query(collection(db, "misi"), orderBy("mulai_ms", "desc"), limit(1)), (s) => {
       if (s.empty) return;
       const mDoc = s.docs[0], m = mDoc.data();
-      $("#judul-misi").textContent = `Misi terbaru — ${new Date(m.mulai_ms).toLocaleString("id-ID")} (${m.status})`;
+      $("#judul-misi").lastChild.textContent = `Latest mission — ${waktu(m.mulai_ms)} (${STATUS_MISI[m.status] || m.status})`;
       if (misiLangsungId === mDoc.id) { window.__misiLangsung = m; return; }
       misiLangsungId = mDoc.id; window.__misiLangsung = m;
       if (lepasTanaman) lepasTanaman();
       lepasTanaman = onSnapshot(query(collection(db, "misi", mDoc.id, "tanaman"), orderBy("no")), (t) => {
         const baris = t.docs.map((x) => x.data());
         $("#kartu-langsung").innerHTML = baris.map(kartuTanaman).join("");
-        $("#ringkas-langsung").innerHTML = ubinRingkas(window.__misiLangsung, hitungRingkas(window.__misiLangsung, baris));
+        const r = hitungRingkas(window.__misiLangsung, baris);
+        $("#ringkas-langsung").innerHTML = ubinRingkas(window.__misiLangsung, r);
+        ringkasTerakhir = r; misiTerakhir = window.__misiLangsung;
+        if (document.body.classList.contains("presentasi")) tampilPresentasi();
       });
     }, (e) => console.warn(e));
   });
 }
 
 async function kirimPerintah(data) {
-  if (!configTerisi) return pesan("Firebase belum diatur", "merah");
+  if (!configTerisi) return pesan("Firebase is not set up", "merah");
   try {
     await siap;
     await setDoc(doc(db, "robot", "perintah"), { ...data, id: Date.now() });
-    pesan(data.cmd === "mulai" ? "Perintah MULAI terkirim" : "Perintah STOP terkirim", "hijau");
-  } catch (e) { pesan("Gagal mengirim perintah: " + e.message, "merah"); }
+    pesan(data.cmd === "mulai" ? "START command sent" : "STOP command sent", "hijau");
+  } catch (e) { pesan("Could not send command: " + e.message, "merah"); }
 }
 $("#btn-mulai").addEventListener("click", () => kirimPerintah({
   cmd: "mulai", mode: $("#d-mode").value, jumlah: Number($("#d-jumlah").value) || 10, terserang: bacaTerserang($("#d-terserang").value),
@@ -139,7 +175,7 @@ async function muatDaftarMisi() {
   daftarMisi = s.docs.map((d) => ({ id: d.id, ...d.data() }));
   const pilihan = $("#pilih-misi").value;
   $("#pilih-misi").innerHTML = daftarMisi.map((m) =>
-    `<option value="${m.id}">${new Date(m.mulai_ms).toLocaleString("id-ID")} · ${esc(m.mode)} · ${m.jumlah} tanaman · ${esc(m.status)}</option>`).join("");
+    `<option value="${m.id}">${waktu(m.mulai_ms)} · ${m.mode === "adaptif" ? "Adaptive" : "Spray all"} · ${m.jumlah} plants · ${esc(STATUS_MISI[m.status] || m.status)}</option>`).join("");
   if (pilihan && daftarMisi.some((m) => m.id === pilihan)) $("#pilih-misi").value = pilihan;
   if (daftarMisi.length) tampilHasil($("#pilih-misi").value);
 }
@@ -149,31 +185,36 @@ async function tampilHasil(id) {
   const s = await getDocs(query(collection(db, "misi", id, "tanaman"), orderBy("no")));
   barisHasil = s.docs.map((d) => d.data());
   const r = hitungRingkas(misiDipilih, barisHasil);
+  ringkasTerakhir = r; misiTerakhir = misiDipilih;
   $("#ringkas-hasil").innerHTML = ubinRingkas(misiDipilih, r);
+  isiKpi("k-", r);
+  const kc = $("#k-cairan"); kc.querySelector(".kpi-nilai").textContent = r.totalMl.toFixed(0) + " ml";
   $("#ket-hasil").textContent =
-    `Semprot merata untuk ${misiDipilih.jumlah} tanaman diperkirakan ${r.mlMerata.toFixed(1)} ml ` +
-    `(${misiDipilih.ms_penuh} ms × ${misiDipilih.debit_ml_s} ml/detik per tanaman). ` +
-    (r.ketepatan == null ? "Ketepatan sasaran tidak dihitung karena tanaman yang sebenarnya terserang tidak diisi." : "");
-  $("#tabel-hasil").innerHTML = `<tr><th>No</th><th>Foto</th><th>Tebakan</th><th class="angka">Yakin</th><th>Keputusan</th>
-      <th class="angka">Lama (ms)</th><th class="angka">Cairan (ml)</th><th>Sebenarnya</th><th>Tepat?</th></tr>` +
+    `Spraying all ${misiDipilih.jumlah} plants would use about ${r.mlMerata.toFixed(1)} ml ` +
+    `(${misiDipilih.ms_penuh} ms × ${misiDipilih.debit_ml_s} ml/second per plant). ` +
+    (r.ketepatan == null ? "Targeting accuracy is not calculated because the really infested plants were not entered. " : "") +
+    (r.hemat == null ? "Liquid saved is only calculated for complete adaptive missions." : "");
+  $("#tabel-hasil").innerHTML = `<tr><th>No</th><th>Photo</th><th>Model class</th><th class="angka">Confidence</th><th>Decision</th>
+      <th class="angka">Time (ms)</th><th class="angka">Liquid (ml)</th><th>Truth</th><th>Correct?</th></tr>` +
     barisHasil.map((d) => {
-      const tepat = d.benar_terserang == null ? "–" : (d.durasi_ms > 0) === d.benar_terserang ? "✅" : "❌";
+      const tepat = d.benar_terserang == null ? "–" : (d.durasi_ms > 0) === d.benar_terserang ? '<span class="label sehat">Yes</span>' : '<span class="label kutu">No</span>';
       return `<tr><td>${d.no}</td><td>${d.foto ? `<img class="mini" src="${d.foto}" alt="">` : ""}</td>
-        <td><span class="label ${kelasLabel(d.kelas)}">${esc(d.kelas)}</span></td><td class="angka">${Math.round((d.yakin || 0) * 100)}%</td>
-        <td>${KET[d.keputusan] || esc(d.keputusan)}</td><td class="angka">${d.durasi_ms}</td><td class="angka">${d.ml}</td>
-        <td>${d.benar_terserang == null ? "–" : d.benar_terserang ? "terserang" : "sehat"}</td><td>${tepat}</td></tr>`;
+        <td><span class="label ${kelasLabel(d.kelas)}">${esc(nama(d.kelas))}</span></td><td class="angka">${Math.round((d.yakin || 0) * 100)}%</td>
+        <td><span class="label ${ketLabel(d.keputusan)}">${KET[d.keputusan] || esc(d.keputusan)}</span></td><td class="angka">${d.durasi_ms}</td><td class="angka">${d.ml}</td>
+        <td>${d.benar_terserang == null ? "–" : d.benar_terserang ? "infested" : "healthy"}</td><td>${tepat}</td></tr>`;
     }).join("");
+  if (document.body.classList.contains("presentasi")) tampilPresentasi();
 }
 $("#pilih-misi").addEventListener("change", (e) => tampilHasil(e.target.value));
 $("#btn-muat-misi").addEventListener("click", muatDaftarMisi);
 $("#btn-csv").addEventListener("click", () => {
-  if (!misiDipilih) return pesan("Pilih misi dulu", "merah");
-  const koma = (x) => String(x ?? "").replace(".", ","); // Excel Indonesia memakai koma desimal
-  const isi = [["no", "tebakan", "yakin", "keputusan", "lama_ms", "cairan_ml", "sebenarnya_terserang"].join(";")]
-    .concat(barisHasil.map((d) => [d.no, d.kelas, koma(d.yakin), d.keputusan, d.durasi_ms, koma(d.ml),
-      d.benar_terserang == null ? "" : d.benar_terserang ? "ya" : "tidak"].join(";")));
+  if (!misiDipilih) return pesan("Choose a mission first", "merah");
+  const koma = (x) => String(x ?? "").replace(".", ","); // Indonesian Excel uses a decimal comma
+  const isi = [["plant_no", "model_class", "confidence", "decision", "time_ms", "liquid_ml", "truly_infested"].join(";")]
+    .concat(barisHasil.map((d) => [d.no, nama(d.kelas), koma(d.yakin), KET[d.keputusan] || d.keputusan, d.durasi_ms, koma(d.ml),
+      d.benar_terserang == null ? "" : d.benar_terserang ? "yes" : "no"].join(";")));
   unduh(new Blob(["﻿" + isi.join("\r\n")], { type: "text/csv" }),
-    `biodetect_misi_${new Date(misiDipilih.mulai_ms).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`);
+    `biodetect_mission_${new Date(misiDipilih.mulai_ms).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`);
 });
 function unduh(blob, nama) {
   const a = document.createElement("a");
@@ -187,7 +228,11 @@ function unduh(blob, nama) {
 if (configTerisi) {
   siap.then(() => onSnapshot(doc(db, "dataset_hitung", "ringkas"), (s) => {
     const d = s.data() || {};
-    $("#dataset-kelas").innerHTML = KELAS.map((k) => `<div>${k}<b>${d[k] || 0}</b></div>`).join("");
+    $("#dataset-kelas").innerHTML = KELAS.map((k) => {
+      const n = d[k] || 0, t = TARGET_FOTO[k] || 100, sisa = Math.max(0, t - n);
+      return `<div class="progres ${n >= t ? "penuh" : ""}" style="--n:${n};--target:${t}"><div class="atas"><span>${esc(nama(k))}</span><b>${n} / ${t}</b></div>
+        <div class="jalur"><i></i></div><div class="ket">${n >= t ? "Target reached" : sisa + " photos to go"}</div></div>`;
+    }).join("");
     const perKode = {};
     Object.entries(d).forEach(([kunci, n]) => {
       const m = kunci.match(/^kode_(.+?)_(sehat|kutu_daun|latar)$/);
@@ -195,14 +240,14 @@ if (configTerisi) {
       perKode[m[1]] = perKode[m[1]] || {};
       perKode[m[1]][m[2]] = n;
     });
-    $("#dataset-kode").innerHTML = `<tr><th>Tanaman</th>${KELAS.map((k) => `<th class="angka">${k}</th>`).join("")}<th>Peran</th></tr>` +
+    $("#dataset-kode").innerHTML = `<tr><th>Plant</th>${KELAS.map((k) => `<th class="angka">${esc(nama(k))}</th>`).join("")}<th>Role</th></tr>` +
       Object.keys(perKode).sort().map((k) => `<tr><td>${k}</td>${KELAS.map((c) => `<td class="angka">${perKode[k][c] || 0}</td>`).join("")}
-        <td>${TANAMAN_UJI.includes(k) ? "<b>UJI</b>" : "latihan"}</td></tr>`).join("");
+        <td>${TANAMAN_UJI.includes(k) ? "<b>TEST</b>" : "training"}</td></tr>`).join("");
   }, (e) => console.warn(e)));
 }
 async function unduhDataset(uji) {
-  if (!configTerisi) return pesan("Firebase belum diatur", "merah");
-  $("#info-unduh").textContent = "Mengambil foto dari cloud… (bisa beberapa menit)";
+  if (!configTerisi) return pesan("Firebase is not set up", "merah");
+  $("#info-unduh").textContent = "Fetching photos from the cloud… (may take a few minutes)";
   try {
     await siap;
     const s = await getDocs(collection(db, "dataset"));
@@ -215,24 +260,24 @@ async function unduhDataset(uji) {
       zip.folder(f.kelas).file(`${f.kode}_${d.id}.jpg`, f.foto.split(",")[1], { base64: true });
       n++;
     });
-    if (!n) { $("#info-unduh").textContent = "Belum ada foto untuk diunduh."; return; }
+    if (!n) { $("#info-unduh").textContent = "No photos to download yet."; return; }
     const blob = await zip.generateAsync({ type: "blob" });
-    unduh(blob, uji ? "biodetect_foto_uji.zip" : "biodetect_foto_latihan.zip");
-    $("#info-unduh").textContent = `${n} foto diunduh.`;
-  } catch (e) { $("#info-unduh").textContent = "Gagal: " + e.message; }
+    unduh(blob, uji ? "biodetect_test_photos.zip" : "biodetect_training_photos.zip");
+    $("#info-unduh").textContent = `${n} photos downloaded.`;
+  } catch (e) { $("#info-unduh").textContent = "Failed: " + e.message; }
 }
 $("#btn-unduh-latih").addEventListener("click", () => unduhDataset(false));
 $("#btn-unduh-uji").addEventListener("click", () => unduhDataset(true));
 
 // =====================================================================
-//  EVALUASI (model berjalan di browser laptop)
+//  EVALUATION (the model runs in the laptop browser)
 // =====================================================================
-$("#info-tanaman-uji").textContent = `Model diuji pada semua foto dari tanaman uji: ${TANAMAN_UJI.join(", ")}. Foto ini tidak pernah dipakai melatih.`;
+$("#info-tanaman-uji").textContent = `The model is tested on all photos of the test plants: ${TANAMAN_UJI.join(", ")}. These photos were never used for training.`;
 $("#e-url").value = localStorage.getItem("biodetect_dash_model") || "";
 let model = null, modelUrlDimuat = "";
 async function siapkanModel() {
   let url = $("#e-url").value.trim();
-  if (!url) throw new Error("Tempel tautan model dulu");
+  if (!url) throw new Error("Paste the model link first");
   if (!url.endsWith("/")) url += "/";
   if (model && modelUrlDimuat === url) return model;
   /* global tmImage */
@@ -249,25 +294,25 @@ async function tebakGambar(img) {
 }
 
 $("#btn-uji").addEventListener("click", async () => {
-  if (!configTerisi) return pesan("Firebase belum diatur", "merah");
+  if (!configTerisi) return pesan("Firebase is not set up", "merah");
   try {
-    $("#info-uji").textContent = "Memuat model…";
+    $("#info-uji").textContent = "Loading model…";
     await siapkanModel();
-    $("#info-uji").textContent = "Mengambil foto uji…";
+    $("#info-uji").textContent = "Fetching test photos…";
     await siap;
     const s = await getDocs(query(collection(db, "dataset"), where("kode", "in", TANAMAN_UJI)));
-    if (s.empty) { $("#info-uji").textContent = "Belum ada foto dari tanaman uji."; return; }
+    if (s.empty) { $("#info-uji").textContent = "No photos from test plants yet."; return; }
     const cm = {}; KELAS.forEach((a) => { cm[a] = {}; KELAS.forEach((b) => (cm[a][b] = 0)); });
     let i = 0;
     for (const d of s.docs) {
       const f = d.data();
       const h = await tebakGambar(await muatGambar(f.foto));
       if (cm[f.kelas] && cm[f.kelas][h.kelas] !== undefined) cm[f.kelas][h.kelas]++;
-      if (++i % 10 === 0) $("#info-uji").textContent = `Menguji… ${i}/${s.size}`;
+      if (++i % 10 === 0) $("#info-uji").textContent = `Testing… ${i}/${s.size}`;
     }
     tampilEvaluasi(cm);
-    $("#info-uji").textContent = `Selesai: ${s.size} foto diuji.`;
-  } catch (e) { $("#info-uji").textContent = "Gagal: " + e.message; }
+    $("#info-uji").textContent = `Done: ${s.size} photos tested.`;
+  } catch (e) { $("#info-uji").textContent = "Failed: " + e.message; }
 });
 function tampilEvaluasi(cm) {
   const total = KELAS.reduce((a, r) => a + KELAS.reduce((b, c) => b + cm[r][c], 0), 0);
@@ -282,44 +327,71 @@ function tampilEvaluasi(cm) {
   });
   const kutu = perKelas.find((x) => x.k === KELAS_KUTU);
   $("#hasil-uji").classList.remove("sembunyi");
+  localStorage.setItem("biodetect_h1", String(benar / total)); // H1 = model accuracy on test plants
+  isiKpi("k-", ringkasTerakhir);
   $("#metrik-utama").innerHTML = `
-    <div class="${benar / total >= 0.85 ? "ok" : "waspada"}">Accuracy<b>${persen(benar / total)}</b></div>
-    <div>Precision kutu<b>${persen(kutu?.p)}</b></div>
-    <div class="${(kutu?.r ?? 0) >= 0.85 ? "ok" : "waspada"}">Recall kutu<b>${persen(kutu?.r)}</b></div>
-    <div>F1 kutu<b>${persen(kutu?.f1)}</b></div>
-    <div>Jumlah foto uji<b>${total}</b></div>`;
-  $("#tabel-cm").innerHTML = `<tr><th>Asli \\ Tebakan</th>${KELAS.map((k) => `<th>${k}</th>`).join("")}</tr>` +
-    KELAS.map((r) => `<tr><th>${r}</th>${KELAS.map((c) => `<td class="${r === c ? "benar" : ""}">${cm[r][c]}</td>`).join("")}</tr>`).join("");
-  $("#tabel-kelas").innerHTML = `<tr><th>Kelas</th><th class="angka">Jumlah</th><th class="angka">Precision</th><th class="angka">Recall</th><th class="angka">F1</th></tr>` +
-    perKelas.map((x) => `<tr><td>${x.k}</td><td class="angka">${x.n}</td><td class="angka">${persen(x.p)}</td><td class="angka">${persen(x.r)}</td><td class="angka">${persen(x.f1)}</td></tr>`).join("");
+    <div class="${benar / total >= TARGET.h1 ? "ok" : "waspada"}">Accuracy (H1)<b>${persen(benar / total)}</b></div>
+    <div>Precision (aphids)<b>${persen(kutu?.p)}</b></div>
+    <div class="${(kutu?.r ?? 0) >= TARGET.h1 ? "ok" : "waspada"}">Recall (aphids)<b>${persen(kutu?.r)}</b></div>
+    <div>F1 (aphids)<b>${persen(kutu?.f1)}</b></div>
+    <div>Test photos<b>${total}</b></div>`;
+  $("#tabel-kelas").innerHTML = `<tr><th>Class</th><th class="angka">Photos</th><th class="angka">Precision</th><th class="angka">Recall</th><th class="angka">F1</th></tr>` +
+    perKelas.map((x) => `<tr><td>${esc(nama(x.k))}</td><td class="angka">${x.n}</td><td class="angka">${persen(x.p)}</td><td class="angka">${persen(x.r)}</td><td class="angka">${persen(x.f1)}</td></tr>`).join("");
 }
 
 // =====================================================================
-//  DEMO (cadangan bila robot bermasalah)
+//  DEMO (backup if the robot has a problem)
 // =====================================================================
 function putuskanDemo(h) {
   const a = ATURAN_BAWAAN;
-  if (h.kelas === KELAS_KUTU && h.yakin >= a.ambangTinggi) return "💧 Semprot penuh";
-  if (h.kelas === KELAS_KUTU && h.yakin >= a.ambangRendah) return "💧 Semprot singkat";
-  if (h.kelas === KELAS_LATAR) return "— Bukan tanaman";
-  return "— Tidak disemprot";
+  if (h.kelas === KELAS_KUTU && h.yakin >= a.ambangTinggi) return "Full spray";
+  if (h.kelas === KELAS_KUTU && h.yakin >= a.ambangRendah) return "Short spray";
+  if (h.kelas === KELAS_LATAR) return "Not a plant";
+  return "Not sprayed";
 }
 $("#demo-file").addEventListener("change", async (e) => {
   const files = [...e.target.files];
   if (!files.length) return;
-  try { await siapkanModel(); } catch (er) { return pesan(er.message + " (isi di halaman Evaluasi)", "merah"); }
+  try { await siapkanModel(); } catch (er) { return pesan(er.message + " (enter it on the Evaluation page)", "merah"); }
   for (const f of files) {
     const url = URL.createObjectURL(f);
     const img = await muatGambar(url);
-    // potong tengah menjadi persegi, sama seperti aplikasi HP
+    // center-crop to a square, same as the phone app
     const c = document.createElement("canvas"); const s = Math.min(img.width, img.height);
     c.width = c.height = 224;
     c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 224, 224);
     const h = await tebakGambar(c);
     const div = document.createElement("div");
     div.className = "tkartu";
-    div.innerHTML = `<img src="${url}" alt=""><div class="isi"><span class="label ${kelasLabel(h.kelas)}">${esc(h.kelas)}</span> ${Math.round(h.yakin * 100)}%<br>
-      ${h.semua.map((x) => `<span class="kecil">${esc(x.className)} ${Math.round(x.probability * 100)}%</span>`).join("<br>")}<br><b>${putuskanDemo(h)}</b></div>`;
+    div.innerHTML = `<img src="${url}" alt=""><div class="isi"><span class="label ${kelasLabel(h.kelas)}">${esc(nama(h.kelas))}</span> ${Math.round(h.yakin * 100)}%<br>
+      ${h.semua.map((x) => `<span class="kecil">${esc(nama(x.className))} ${Math.round(x.probability * 100)}%</span>`).join("<br>")}<br><b>${putuskanDemo(h)}</b></div>`;
     $("#demo-hasil").prepend(div);
   }
 });
+
+
+// =====================================================================
+//  PRESENTATION MODE (full screen for the projector; Esc to exit)
+// =====================================================================
+function tampilPresentasi() {
+  isiKpi("p-", ringkasTerakhir);
+  const r = ringkasTerakhir, m = misiTerakhir;
+  $("#p-n").textContent = r ? r.n : "–";
+  $("#p-semprot").textContent = r ? r.disemprot : "–";
+  $("#p-cairan").textContent = r ? r.totalMl.toFixed(0) + " ml" : "–";
+  $("#p-judul").textContent = r ? `Robot test results on ${r.n} plants` : "Robot test results";
+}
+function masukPresentasi() {
+  document.body.classList.add("presentasi");
+  tampilPresentasi();
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+}
+function keluarPresentasi() {
+  document.body.classList.remove("presentasi");
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+$("#btn-presentasi").addEventListener("click", masukPresentasi);
+$("#btn-keluar-presentasi").addEventListener("click", keluarPresentasi);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("presentasi")) keluarPresentasi(); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.body.classList.remove("presentasi"); });
+isiKpi("k-", null);
