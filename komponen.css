@@ -533,6 +533,20 @@ body[data-tab="drive"] .bingkai::after { display: none; }
 }
 .semprot .ik { width: 32px; height: 32px; }
 .semprot.tekan { background: var(--hijau-900, #14532D); transform: scale(.97); box-shadow: inset 0 0 0 3px var(--hijau-300); }
+.klakson {
+  min-height: 52px; border: 1.5px solid var(--oranye-400); border-radius: var(--r-md); background: var(--oranye-50); color: var(--oranye-900); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: var(--j2);
+  font-family: var(--font-judul); font-weight: 700; font-size: var(--t-label); -webkit-tap-highlight-color: transparent;
+}
+.klakson .ik { width: 22px; height: 22px; color: var(--oranye-700); }
+.klakson.tekan { background: var(--oranye-400); transform: scale(.97); }
+.klakson[data-kunci="1"] { opacity: .5; }
+.drive-setelan { display: grid; gap: var(--j3); margin-top: var(--j3); padding-top: var(--j3); border-top: 1px solid var(--garis); }
+.geser label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--j2); font-family: var(--font-judul); font-weight: 600; font-size: var(--t-label); }
+.geser label small { font-weight: 400; color: var(--teks-redup); }
+.geser output { font-weight: 700; color: var(--tosca-700); text-align: right; }
+.geser input[type="range"] { width: 100%; min-height: var(--target-sentuh); margin: 0; accent-color: var(--tosca-700); touch-action: pan-y; }
+.geser .skala { display: flex; justify-content: space-between; font-size: 11px; color: var(--teks-redup); }
 .kecepatan { display: flex; flex-direction: column; border: 1.5px solid var(--garis-kontrol); border-radius: var(--r-md); overflow: hidden; background: #fff; }
 .kecepatan button {
   min-height: 40px; border: 0; background: #fff; color: var(--slate-700); cursor: pointer;

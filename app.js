@@ -39,7 +39,7 @@ function pesan(teks, warna = "") {
 }
 
 // ---------- Tab ----------
-const TAB_KAMERA = ["foto", "model", "misi", "drive"];
+const TAB_KAMERA = ["foto", "model", "misi"];   // v6: no camera on the Drive tab (the phone that drives is not the robot's camera phone)
 let drive = null; // manual driving (drive.js), set up below
 document.querySelectorAll("nav.tab button").forEach((b) =>
   b.addEventListener("click", () => bukaTab(b.dataset.tab)));

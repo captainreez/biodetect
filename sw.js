@@ -1,5 +1,5 @@
 // Service worker: menyimpan aplikasi dan model di HP agar tetap jalan saat offline.
-const VERSI = "biodetect-v5";
+const VERSI = "biodetect-v6";
 const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "guide.js", "drive.js", "fb.js", "config.js",
   "tokens.css", "komponen.css", "ikon.svg", "manifest.json", "icon.svg",
   "fonts/montserrat-latin.woff2", "fonts/opensans-latin.woff2",

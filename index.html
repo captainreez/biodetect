@@ -168,11 +168,24 @@
         </div>
         <div class="drive-samping">
           <button class="semprot" id="d-semprot" aria-label="Hold to spray"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-spray-can"/></svg><span>Hold to spray</span></button>
+          <button class="klakson" id="d-klakson" aria-label="Horn"><svg class="ik" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Horn</span></button>
           <div id="d-kecepatan" class="kecepatan" role="radiogroup" aria-label="Speed">
             <button data-k="pelan" role="radio" aria-checked="false">Slow</button>
             <button data-k="sedang" role="radio" aria-checked="true">Normal</button>
             <button data-k="cepat" role="radio" aria-checked="false">Fast</button>
           </div>
+        </div>
+      </div>
+      <div class="drive-setelan" id="d-setelan">
+        <div class="geser">
+          <label for="d-radius"><span>Turn radius <small>(curve buttons)</small></span><output id="d-radius-info" for="d-radius">30</output></label>
+          <input type="range" id="d-radius" min="0" max="100" step="1" value="30" aria-describedby="d-radius-skala">
+          <div class="skala" id="d-radius-skala"><span>Small, sharp</span><span>Large, wide</span></div>
+        </div>
+        <div class="geser">
+          <label for="d-putar"><span>Spin power <small>(turn on the spot)</small></span><output id="d-putar-info" for="d-putar">140%</output></label>
+          <input type="range" id="d-putar" min="80" max="160" step="5" value="140" aria-describedby="d-putar-skala">
+          <div class="skala" id="d-putar-skala"><span>Gentle</span><span>Strong</span></div>
         </div>
       </div>
       <div class="drive-info">
@@ -182,7 +195,7 @@
         <p class="kecil" id="d-semprot-info">Sprayed: 0.0 s (about 0 ml)</p>
         <a href="#" class="kecil" id="d-semprot-reset">Reset</a>
       </div>
-      <p class="kecil" style="margin:var(--j2) 0 0">The robot stops by itself if the phone stops sending commands (for example when Bluetooth drops). The red EMERGENCY STOP bar always works.</p>
+      <p class="kecil" style="margin:var(--j2) 0 0">The robot stops by itself if the phone stops sending commands (for example when Bluetooth drops). The red EMERGENCY STOP bar always works. Laptop keys: arrows or WASD to drive, Space to spray, H for the horn.</p>
     </div>
   </section>
 
