@@ -146,6 +146,46 @@
     </div>
   </section>
 
+  <!-- ===================== DRIVE ===================== -->
+  <section class="hal" id="tab-drive">
+    <div class="drive-status" id="d-status" data-s="kunci">
+      <svg class="ik" aria-hidden="true"><use href="ikon.svg#i-gamepad-2"/></svg>
+      <span id="d-status-teks">Connect the robot first (Robot tab).</span>
+      <span class="chip-bat" id="d-baterai" data-s="">– V</span>
+    </div>
+    <div class="kartu drive-kartu">
+      <div class="drive-papan">
+        <div class="dpad" id="dpad" role="group" aria-label="Drive controls. Hold a button to move.">
+          <button data-d="fl" aria-label="Curve forward left"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-up-left"/></svg></button>
+          <button data-d="f" aria-label="Forward"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-up"/></svg><span>Forward</span></button>
+          <button data-d="fr" aria-label="Curve forward right"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-up-right"/></svg></button>
+          <button data-d="l" aria-label="Turn left on the spot"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-rotate-ccw"/></svg><span>Turn left</span></button>
+          <button data-d="stop" class="diam" aria-label="Stop"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-square"/></svg><span>Stop</span></button>
+          <button data-d="r" aria-label="Turn right on the spot"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-rotate-cw"/></svg><span>Turn right</span></button>
+          <button data-d="bl" aria-label="Curve back left"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-down-left"/></svg></button>
+          <button data-d="b" aria-label="Back"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-down"/></svg><span>Back</span></button>
+          <button data-d="br" aria-label="Curve back right"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-arrow-down-right"/></svg></button>
+        </div>
+        <div class="drive-samping">
+          <button class="semprot" id="d-semprot" aria-label="Hold to spray"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-spray-can"/></svg><span>Hold to spray</span></button>
+          <div id="d-kecepatan" class="kecepatan" role="radiogroup" aria-label="Speed">
+            <button data-k="pelan" role="radio" aria-checked="false">Slow</button>
+            <button data-k="sedang" role="radio" aria-checked="true">Normal</button>
+            <button data-k="cepat" role="radio" aria-checked="false">Fast</button>
+          </div>
+        </div>
+      </div>
+      <div class="drive-info">
+        <div class="drive-sensor" aria-label="Line sensors, left center right. Filled means black line.">
+          <span>Line</span><span id="d-sensor"><i>L</i><i>C</i><i>R</i></span>
+        </div>
+        <p class="kecil" id="d-semprot-info">Sprayed: 0.0 s (about 0 ml)</p>
+        <a href="#" class="kecil" id="d-semprot-reset">Reset</a>
+      </div>
+      <p class="kecil" style="margin:var(--j2) 0 0">The robot stops by itself if the phone stops sending commands (for example when Bluetooth drops). The red EMERGENCY STOP bar always works.</p>
+    </div>
+  </section>
+
   <!-- ===================== MISSION ===================== -->
   <section class="hal" id="tab-misi">
     <div class="kartu">
@@ -178,6 +218,7 @@
 <div class="bilah-stop"><button class="btn merah besar" id="btn-stop"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-octagon-alert"/></svg> EMERGENCY STOP</button></div>
 <nav class="tab" aria-label="Main menu">
   <button data-tab="robot" class="aktif" aria-current="page"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-bot"/></svg><span>Robot</span></button>
+  <button data-tab="drive"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-gamepad-2"/></svg><span>Drive</span></button>
   <button data-tab="foto"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-camera"/></svg><span>Photos</span></button>
   <button data-tab="model"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-cpu"/></svg><span>Model</span></button>
   <button data-tab="kalibrasi"><svg class="ik" aria-hidden="true"><use href="ikon.svg#i-sliders-horizontal"/></svg><span>Calibrate</span></button>

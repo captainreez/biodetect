@@ -1,6 +1,6 @@
 // Service worker: menyimpan aplikasi dan model di HP agar tetap jalan saat offline.
-const VERSI = "biodetect-v4";
-const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "guide.js", "fb.js", "config.js",
+const VERSI = "biodetect-v5";
+const INTI = ["./", "index.html", "dashboard.html", "app.js", "dashboard.js", "guide.js", "drive.js", "fb.js", "config.js",
   "tokens.css", "komponen.css", "ikon.svg", "manifest.json", "icon.svg",
   "fonts/montserrat-latin.woff2", "fonts/opensans-latin.woff2",
   "aset/biodetect-logo-horizontal-putih.svg", "aset/ypsa-putih.webp", "aset/favicon.svg", "aset/apple-touch-icon.png",
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin === location.origin) {
-    // File aplikasi: ambil versi terbaru dari internet, bila offline pakai simpanan
+    // File aplikasi: selalu tanya server (lewati simpanan browser 10 menit milik GitHub Pages), bila offline pakai simpanan
     e.respondWith(fetch(e.request, { cache: "no-cache" })
       .then((r) => { const salin = r.clone(); caches.open(VERSI).then((c) => c.put(e.request, salin)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true })));

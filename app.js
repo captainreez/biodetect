@@ -10,6 +10,7 @@ import {
 } from "./fb.js";
 import { KELAS, KELAS_KUTU, KELAS_LATAR, KODE_TANAMAN, TANAMAN_UJI, ATURAN_BAWAAN } from "./config.js";
 import { muatPanduan } from "./guide.js";
+import { iniDrive } from "./drive.js";
 
 const $ = (s) => document.querySelector(s);
 // Names shown on screen (internal ids stay the same, so the model and Firestore do not change)
@@ -38,12 +39,15 @@ function pesan(teks, warna = "") {
 }
 
 // ---------- Tab ----------
-const TAB_KAMERA = ["foto", "model", "misi"];
+const TAB_KAMERA = ["foto", "model", "misi", "drive"];
+let drive = null; // manual driving (drive.js), set up below
 document.querySelectorAll("nav.tab button").forEach((b) =>
   b.addEventListener("click", () => bukaTab(b.dataset.tab)));
 let tabAktif = "robot";
 function bukaTab(nama) {
   tabAktif = nama;
+  document.body.dataset.tab = nama;
+  if (nama !== "drive") drive?.hentikan();
   document.querySelectorAll("nav.tab button").forEach((b) => {
     const aktif = b.dataset.tab === nama;
     b.classList.toggle("aktif", aktif);
@@ -54,6 +58,7 @@ function bukaTab(nama) {
   tampilPeringatanDepan(nama);
   $("#wadah-kamera").classList.toggle("sembunyi", !pakaiKamera);
   if (pakaiKamera) nyalakanKamera();
+  drive?.perbarui();
 }
 // Guide: opened from the card on the Robot tab (no slot in the bottom menu)
 document.addEventListener("click", (e) => {
@@ -214,6 +219,7 @@ async function sambungRobot() {
 }
 function saatTerputus() {
   btTersambung = false;
+  drive?.hentikan();
   tampilStatusRobot();
   pesan("Robot Bluetooth disconnected. Tap Connect Robot.", "merah");
   if (misiBerjalan) hentikanMisi("Bluetooth disconnected");
@@ -228,6 +234,30 @@ function kirim(perintah) {
   });
   antrianTulis = tugas.catch(() => {});
   return tugas;
+}
+
+// Fast path for manual driving: "latest command wins" (old DRIVE/POMPA commands are dropped, never queued up),
+// written without waiting for an answer so the robot feels responsive. STOP still goes through kirim().
+const tertunda = {};
+let driveSibuk = false;
+function kirimDrive(perintah) {
+  tertunda[perintah.split(":")[0]] = perintah;
+  if (driveSibuk) return;
+  driveSibuk = true;
+  antrianTulis = antrianTulis.then(async () => {
+    try {
+      for (let ada = true; ada;) {
+        ada = false;
+        for (const k of Object.keys(tertunda)) {
+          const c = tertunda[k]; delete tertunda[k]; ada = true;
+          if (!btTersambung || !karRx) { for (const x of Object.keys(tertunda)) delete tertunda[x]; ada = false; break; }
+          const data = new TextEncoder().encode(c);
+          try { await (karRx.writeValueWithoutResponse ? karRx.writeValueWithoutResponse(data) : karRx.writeValueWithResponse(data)); }
+          catch (e) { /* the next command replaces this one */ }
+        }
+      }
+    } finally { driveSibuk = false; }
+  });
 }
 
 function terimaPesan(m) {
@@ -294,6 +324,7 @@ function tampilStatusRobot() {
   $("#btn-sambung").textContent = btTersambung ? "Robot connected" : "Connect Robot";
   tampilLampu();
   laporStatus();
+  drive?.perbarui();
 }
 function tampilLampu() {
   $("#l-bt").className = "lampu " + (btTersambung ? "ok" : "mati");
@@ -455,6 +486,7 @@ async function jalankanMisi({ mode = "adaptif", jumlah = 10, terserang = null } 
   if (!btTersambung) return pesan("Connect the robot first (Robot page)", "merah");
   if (mode === "adaptif" && !model) return pesan("Load the model first (Model page)", "merah");
   jumlah = Math.max(1, Math.min(30, Math.round(Number(jumlah) || 1)));
+  drive?.hentikan();
   bukaTab("misi");
   if (!(await nyalakanKamera())) return;
 
@@ -526,6 +558,7 @@ async function jalankanMisi({ mode = "adaptif", jumlah = 10, terserang = null } 
   try { await kunciLayar?.release(); } catch (e) { /* ignore */ }
 }
 function hentikanMisi(alasan) {
+  drive?.hentikan();
   alasanBerhenti = alasan;
   if (misiBerjalan) mintaBerhenti = true;
   kirim("STOP").catch(() => {});
@@ -586,5 +619,11 @@ if (configTerisi) {
     }
   }, (e) => console.warn(e)));
 }
+
+// ---------- Manual driving (Drive tab) ----------
+drive = iniDrive({
+  $, kirimDrive, kirim, pesan, pendengar, debit: () => atur.debit,
+  keadaan: () => ({ bt: btTersambung, misi: misiBerjalan, darurat: !!statusRobot.darurat, mV: statusRobot.mV }),
+});
 
 tampilStatusRobot();
